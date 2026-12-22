@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>Wigilijna Wyprawa – gra o tradycjach i potrawach wigilijnych</title>
+<style>
+  /* ---------- ZMIENNE / MOTYW ---------- */
+  :root{
+    --bg:#fdf6ec;
+    --bg2:#fffaf2;
+    --card:#ffffff;
+    --text:#2d241c;
+    --muted:#6b5e52;
+    --accent:#b22222;
+    --accent2:#1e6b3a;
+    --gold:#c9a227;
+    --border:#e6d9c8;
+    --shadow:0 4px 16px rgba(0,0,0,.08);
+    --radius:16px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  html[data-theme="dark"]{
+    --bg:#14110e;
+    --bg2:#1d1814;
+    --card:#241e19;
+    --text:#f0e6da;
+    --muted:#b8a99a;
+    --accent:#e05a5a;
+    --accent2:#4caf7a;
+    --gold:#e0c15a;
+    --border:#3a3128;
+    --shadow:0 4px 16px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:var(--font);
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.6;
+    min-height:100vh;
+    transition:background .25s,color .25s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  a{color:var(--accent);text-decoration:underline;word-break:break-word}
+  a:hover{opacity:.8}
+
+  /* ---------- UKŁAD ---------- */
+  #app{max-width:1100px;margin:0 auto;padding:12px 14px 40px}
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 0 14px;flex-wrap:wrap;
+  }
+  .logo{font-weight:800;font-size:1.25rem;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+  .logo span{color:var(--accent)}
+  .header-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .icon-btn{
+    background:var(--card);border:1px solid var(--border);border-radius:999px;
+    padding:8px 14px;font-size:.85rem;display:flex;align-items:center;gap:6px;
+    box-shadow:var(--shadow);transition:transform .15s,background .2s;
+  }
+  .icon-btn:active{transform:scale(.95)}
+  .icon-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* ---------- EKRANY ---------- */
+  .screen{display:none;animation:fade .25s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- MENU GŁÓWNE ---------- */
+  .hero{
+    background:linear-gradient(135deg,var(--accent) 0%, #7a1a1a 100%);
+    color:#fff;border-radius:var(--radius);padding:28px 22px;margin-bottom:18px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"★";position:absolute;right:-10px;bottom:-30px;font-size:9rem;opacity:.12;
+    transform:rotate(-15deg);
+  }
+  .hero h1{font-size:1.7rem;line-height:1.25;margin-bottom:6px}
+  .hero p{opacity:.9;font-size:.95rem;max-width:640px}
+  .menu-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;
+  }
+  .menu-card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:18px 14px;text-align:center;box-shadow:var(--shadow);
+    transition:transform .18s, border-color .2s;display:flex;flex-direction:column;gap:6px;
+    align-items:center;justify-content:center;min-height:112px;
+  }
+  .menu-card:hover{transform:translateY(-3px);border-color:var(--accent)}
+  .menu-card .emoji{font-size:2rem;line-height:1}
+  .menu-card .label{font-weight:700;font-size:.95rem}
+  .menu-card .sub{font-size:.75rem;color:var(--muted)}
+
+  /* ---------- PRZYCISKI ---------- */
+  .btn{
+    background:var(--accent);color:#fff;border-radius:12px;padding:12px 18px;
+    font-weight:700;font-size:.95rem;display:inline-flex;align-items:center;gap:8px;
+    transition:opacity .2s,transform .15s;box-shadow:var(--shadow);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+  .btn.green{background:var(--accent2)}
+  .btn.small{padding:8px 12px;font-size:.85rem}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- KARTY ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);margin-bottom:14px;
+  }
+  .card h2{font-size:1.15rem;margin-bottom:8px}
+  .card h3{font-size:1rem;margin:10px 0 6px}
+  .muted{color:var(--muted);font-size:.85rem}
+
+  /* ---------- POSTĘP ---------- */
+  .progress-wrap{background:var(--border);border-radius:999px;height:10px;overflow:hidden;margin:10px 0}
+  .progress-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--accent));width:0%;transition:width .4s ease}
+
+  /* ---------- ZADANIA ---------- */
+  .task-list{display:flex;flex-direction:column;gap:10px}
+  .task{
+    background:var(--bg2);border:1px solid var(--border);border-radius:14px;
+    padding:12px 14px;display:flex;align-items:flex-start;gap:12px;
+  }
+  .task .check{
+    width:28px;height:28px;border-radius:50%;border:2px solid var(--border);
+    flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-size:1rem;transition:background .2s,border-color .2s;margin-top:2px;
+  }
+  .task.done .check{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .task.done .task-text{opacity:.65;text-decoration:line-through}
+  .task-text{font-size:.92rem;flex:1}
+  .task-text small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+
+  /* ---------- MODAL ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;
+    justify-content:center;padding:16px;z-index:100;opacity:0;pointer-events:none;
+    transition:opacity .25s;
+  }
+  .modal-backdrop.show{opacity:1;pointer-events:auto}
+  .modal{
+    background:var(--card);border-radius:var(--radius);max-width:560px;width:100%;
+    padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:88vh;overflow:auto;
+    transform:scale(.95);transition:transform .25s;
+  }
+  .modal-backdrop.show .modal{transform:scale(1)}
+  .modal h3{font-size:1.1rem;margin-bottom:10px}
+  .modal .fact{background:var(--bg2);border-left:4px solid var(--gold);padding:12px;border-radius:8px;margin:10px 0;font-size:.9rem}
+  .modal .fact cite{display:block;margin-top:6px;font-size:.78rem;color:var(--muted)}
+  .quiz-option{
+    display:block;width:100%;text-align:left;padding:11px 14px;margin:6px 0;
+    background:var(--bg2);border:1px solid var(--border);border-radius:10px;font-size:.9rem;
+  }
+  .quiz-option.correct{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  .quiz-option.wrong{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* ---------- BIBLIOTEKA / ZAKŁADKI ---------- */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tab{
+    padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--border);
+    font-size:.82rem;font-weight:600;
+  }
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+
+  /* ---------- WYSZUKIWARKA PRZEPISÓW ---------- */
+  .search-box{
+    width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
+    background:var(--bg2);color:var(--text);font-size:.95rem;margin-bottom:12px;
+  }
+  .recipe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .recipe-card{
+    background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:14px;
+  }
+  .recipe-card h4{font-size:.98rem;margin-bottom:4px}
+  .recipe-card .region{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .recipe-card p{font-size:.84rem;margin:6px 0}
+  .recipe-card a{font-size:.78rem}
+
+  /* ---------- LISTY LINKÓW ---------- */
+  .link-list{display:flex;flex-direction:column;gap:8px}
+  .link-item{
+    background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;
+  }
+  .link-item strong{display:block;font-size:.9rem}
+  .link-item span{font-size:.8rem;color:var(--muted)}
+  .link-item a{font-size:.8rem;display:inline-block;margin-top:4px}
+
+  /* ---------- STOPKA ---------- */
+  footer{
+    margin-top:24px;padding-top:16px;border-top:1px solid var(--border);
+    font-size:.8rem;color:var(--muted);text-align:center;
+  }
+  footer a{color:var(--accent)}
+
+  /* ---------- RESPONSYWNOŚĆ ---------- */
+  @media (max-width:600px){
+    #app{padding:8px 10px 30px}
+    .hero{padding:20px 16px}
+    .hero h1{font-size:1.35rem}
+    .menu-grid{grid-template-columns:repeat(2,1fr)}
+    .menu-card{min-height:96px;padding:14px 10px}
+    .icon-btn{padding:7px 10px;font-size:.78rem}
+    .btn{padding:10px 14px;font-size:.88rem}
+  }
+  @media (max-width:380px){
+    .menu-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== HEADER ===== -->
+  <header>
+    <div class="logo">🎄 <span>Wigilijna</span> Wyprawa</div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Przełącz tryb ciemny">🌙 Ciemny</button>
+      <button class="icon-btn" id="musicToggle" aria-label="Włącz/wyłącz muzykę">🔇 Muzyka</button>
+    </div>
+  </header>
+
+  <!-- ===== MENU GŁÓWNE ===== -->
+  <section class="screen active" id="screen-menu">
+    <div class="hero">
+      <h1>Przygotuj Wigilię – poznaj tradycje, potrawy i historię</h1>
+      <p>Gra edukacyjna oparta na oficjalnych źródłach: Ministerstwie Kultury i Dziedzictwa Narodowego, Narodowym Instytucie Dziedzictwa, Ministerstwie Rolnictwa, IPN, ZPE oraz UNESCO.</p>
+    </div>
+    <div class="menu-grid">
+      <button class="menu-card" data-screen="game">
+        <span class="emoji">🎯</span><span class="label">Rozpocznij przygotowania</span>
+        <span class="sub">Zadania, quizy, ciekawostki</span>
+      </button>
+      <button class="menu-card" data-screen="library" data-tab="recipes">
+        <span class="emoji">🍲</span><span class="label">Przepisy wigilijne</span>
+        <span class="sub">Wyszukiwarka potraw</span>
+      </button>
+      <button class="menu-card" data-screen="library" data-tab="traditions">
+        <span class="emoji">🌍</span><span class="label">Tradycje Polski i świata</span>
+        <span class="sub">UNESCO, Litwa, Ukraina</span>
+      </button>
+      <button class="menu-card" data-screen="library" data-tab="history">
+        <span class="emoji">📜</span><span class="label">Historia i ciekawostki</span>
+        <span class="sub">Wierzenia, podłaźniki</span>
+      </button>
+      <button class="menu-card" data-screen="library" data-tab="education">
+        <span class="emoji">📚</span><span class="label">Materiały edukacyjne</span>
+        <span class="sub">PDF, wykłady, publikacje</span>
+      </button>
+      <button class="menu-card" data-screen="library" data-tab="forums">
+        <span class="emoji">💬</span><span class="label">Forum i dyskusje</span>
+        <span class="sub">Grupy o kulturze</span>
+      </button>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>O grze</h2>
+      <p class="muted">Gra <strong>Wigilijna Wyprawa</strong> pełni funkcję rozrywkową, informacyjną i edukacyjną. Przeznaczona jest dla osób w każdym wieku, które lubią święta, przygotowania do Wigilii, potrawy wigilijne oraz interesują się tradycjami i ciekawostkami kulturowymi. Wszystkie treści oparte są na zweryfikowanych źródłach; w przypadku braku danych w danym zakresie informujemy o tym wprost.</p>
+    </div>
+  </section>
+
+  <!-- ===== EKRAN GRY ===== -->
+  <section class="screen" id="screen-game">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn secondary small" data-screen="menu">← Menu</button>
+      <div><strong>Punkty: <span id="pointsDisplay">0</span></strong></div>
+    </div>
+    <div class="card">
+      <h2 id="stageTitle">Etap 1: Przygotowanie domu</h2>
+      <p class="muted" id="stageDesc">Posprzątaj dom, udekoruj choinkę i przygotuj miejsce na wigilijną wieczerzę.</p>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+    <div class="card" id="factCard" style="display:none">
+      <h3>💡 Ciekawostka</h3>
+      <p id="factText"></p>
+      <cite id="factSource" class="muted" style="display:block;margin-top:6px;font-size:.78rem"></cite>
+    </div>
+  </section>
+
+  <!-- ===== BIBLIOTEKA ===== -->
+  <section class="screen" id="screen-library">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn secondary small" data-screen="menu">← Menu</button>
+    </div>
+    <div class="tabs" id="libraryTabs">
+      <button class="tab active" data-tab="recipes">🍲 Przepisy</button>
+      <button class="tab" data-tab="traditions">🌍 Tradycje</button>
+      <button class="tab" data-tab="history">📜 Historia</button>
+      <button class="tab" data-tab="education">📚 Edukacja</button>
+      <button class="tab" data-tab="forums">💬 Forum</button>
+    </div>
+
+    <!-- PRZEPISY -->
+    <div class="tab-content active" id="tab-recipes">
+      <div class="card">
+        <h2>Wyszukiwarka przepisów wigilijnych</h2>
+        <p class="muted">Wpisz składnik lub nazwę potrawy, np. „mak”, „barszcz”, „karp”, „kutia”.</p>
+        <input class="search-box" id="recipeSearch" type="search" placeholder="Szukaj przepisu…" aria-label="Szukaj przepisu">
+        <div class="recipe-grid" id="recipeGrid"></div>
+        <p class="muted" style="margin-top:10px;font-size:.78rem">Źródła przepisów: Ministerstwo Rolnictwa i Rozwoju Wsi (opisy regionalne), Narodowy Instytut Dziedzictwa. Przepisy mają charakter edukacyjny – zawsze sprawdź aktualne wytyczne sanitarno-higieniczne.</p>
+      </div>
+    </div>
+
+    <!-- TRADYCJE -->
+    <div class="tab-content" id="tab-traditions">
+      <div class="card">
+        <h2>Tradycje wigilijne w Polsce i na świecie</h2>
+        <div id="traditionsPoland"></div>
+        <h3 style="margin-top:16px">🌍 Świat i UNESCO</h3>
+        <div id="traditionsWorld"></div>
+      </div>
+    </div>
+
+    <!-- HISTORIA -->
+    <div class="tab-content" id="tab-history">
+      <div class="card">
+        <h2>Historia i ciekawostki</h2>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+    <!-- EDUKACJA -->
+    <div class="tab-content" id="tab-education">
+      <div class="card">
+        <h2>Materiały edukacyjne i publikacje</h2>
+        <p class="muted">Linki do oficjalnych, sprawdzonych materiałów dydaktycznych, wykładów i darmowych publikacji.</p>
+        <div class="link-list" id="educationList"></div>
+      </div>
+    </div>
+
+    <!-- FORUM -->
+    <div class="tab-content" id="tab-forums">
+      <div class="card">
+        <h2>Forum i grupy dyskusyjne</h2>
+        <p class="muted">Miejsca, gdzie można podyskutować o kulturze, tradycjach świątecznych i przepisach. Linki prowadzą do zewnętrznych stron – zachowaj ostrożność i kulturę wypowiedzi.</p>
+        <div class="link-list" id="forumList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- ===== STOPKA ===== -->
+  <footer>
+    <p>Autor gry: <strong>Damian Kita</strong> – <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">https://linktr.ee/kitadamian</a></p>
+    <p style="margin-top:4px">Gra edukacyjna oparta na oficjalnych źródłach. Niektóre treści mogą być uproszczone – w razie wątpliwości sprawdź linki źródłowe.</p>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   1. DANE (na podstawie zweryfikowanych źródeł)
+   ============================================================ */
+const DATA = {
+  /* ----- ZADANIA GRY ----- */
+  stages: [
+    {
+      title: "Etap 1: Przygotowanie domu",
+      desc: "Posprzątaj dom, udekoruj choinkę i przygotuj miejsce na wigilijną wieczerzę.",
+      tasks: [
+        { id: "clean", label: "Posprzątaj dom", desc: "W Wigilię dom powinien być wysprzątany – to dzień szczególny.", fact: "Nazwa „Wigilia” wywodzi się z łacińskiego słowa oznaczającego „czuwanie”, co oddaje charakter tego dnia.", source: "MKiDN, 2025" },
+        { id: "tree", label: "Udekoruj choinkę", desc: "Choinka w Polsce pojawiła się w XIX w., zastępując podłaźniki.", fact: "W Polsce choinka pojawiła się dopiero w XIX wieku, zastępując „podłaźniki” – zielone gałęzie zawieszane u pułapu.", source: "MRiRW, woj. mazowieckie" },
+        { id: "podlaznik", label: "Przygotuj podłaźnik (ciekawostka)", desc: "Dawna ozdoba – gałąź jodły lub sosny pod sufitem.", fact: "Podłaźniczka to swoisty słowiański pierwowzór choinki: czubek jodełki lub gałęzie wieszane pod powałą.", source: "Narodowe Centrum Kultury" }
+      ]
+    },
+    {
+      title: "Etap 2: Stół wigilijny",
+      desc: "Nakryj stół, połóż siano i przygotuj dodatkowe nakrycie.",
+      tasks: [
+        { id: "obrus", label: "Nakryj biały obrus", desc: "Biały obrus symbolizuje czystość i radość.", fact: "Wieczerza wigilijna podawana jest na stole nakrytym białym lub świątecznym obrusem.", source: "MKiDN, 2026" },
+        { id: "siano", label: "Połóż siano pod obrus", desc: "Siano przypomina narodzenie Jezusa w stajence.", fact: "Pod obrusem umieszcza się warstwę siana – symbol pokory i narodzin Jezusa w stajence.", source: "MKiDN, 2025" },
+        { id: "extra", label: "Ustaw dodatkowe nakrycie", desc: "Dla niespodziewanego gościa lub nieobecnych bliskich.", fact: "Na stole stawia się dodatkowe nakrycie jako znak otwartości i gotowości przyjęcia niespodziewanego gościa.", source: "MKiDN, 2025" }
+      ]
+    },
+    {
+      title: "Etap 3: Potrawy wigilijne",
+      desc: "Przygotuj tradycyjne dania. Pamiętaj – potrawy są postne, bez mięsa.",
+      tasks: [
+        { id: "barszcz", label: "Ugotuj barszcz z uszkami", desc: "Klasyczna zupa wigilijna.", fact: "Wśród potraw, w zależności od regionu, są takie dania jak barszcz z uszkami lub zupa grzybowa.", source: "MKiDN, 2025" },
+        { id: "pierogi", label: "Ulep pierogi z kapustą i grzybami", desc: "Jedna z 12 potraw.", fact: "Tradycyjne potrawy wigilijne to m.in. pierogi z kapustą i grzybami, ryby, kluski z makiem czy kutia.", source: "MKiDN, 2025" },
+        { id: "karp", label: "Przygotuj karpia", desc: "Ryba wigilijna – smażona, w galarecie lub pieczona.", fact: "W Wielkopolsce jadano karpia na szaro, szczupaka z szafranem – dziś karp jest podstawą menu wigilijnego.", source: "MRiRW, woj. wielkopolskie" },
+        { id: "makowiec", label: "Upiecz makowiec", desc: "Ciasto z makiem – symbol obfitości.", fact: "Wśród wypieków wigilijnych są strucle makowe, piernik miodowy i drobne pierniczki.", source: "Vistula.edu.pl (na podstawie Glogera)" },
+        { id: "kutia", label: "Przygotuj kutię", desc: "Danie z pszenicy, maku i miodu.", fact: "Kutia to tradycyjne danie z obtłuczonej pszenicy, ziaren maku, słodu, miodu i bakalii.", source: "MRiRW, woj. opolskie" }
+      ]
+    },
+    {
+      title: "Etap 4: Wieczerza wigilijna",
+      desc: "Rozpocznij wieczerzę od pierwszej gwiazdki, podziel się opłatkiem i zaśpiewaj kolędę.",
+      tasks: [
+        { id: "star", label: "Wypatrz pierwszą gwiazdkę", desc: "Wieczerza zaczyna się po pojawieniu się pierwszej gwiazdki.", fact: "Wieczór wigilijny rozpoczyna się w momencie pojawienia się pierwszej gwiazdy, symbolizującej gwiazdę betlejemską.", source: "MKiDN, 2025" },
+        { id: "oplatek", label: "Podziel się opłatkiem", desc: "Złóż życzenia i przebacz sobie nawzajem.", fact: "Dzielenie się opłatkiem symbolizuje przebaczenie, jedność i wzajemną życzliwość.", source: "MKiDN, 2025" },
+        { id: "koleda", label: "Zaśpiewaj kolędę", desc: "Kolędy i pastorałki są nieodłącznym elementem Wigilii.", fact: "Podczas Wigilii śpiewa się tradycyjne religijne lub ludowe pieśni bożonarodzeniowe – kolędy i pastorałki.", source: "MKiDN, 2025" },
+        { id: "pasterka", label: "Idź na Pasterkę", desc: "Msza święta o północy.", fact: "W wielu katolickich domach wieczór kończy się uczestnictwem w Pasterce – Mszy Świętej o północy.", source: "MKiDN, 2025" }
+      ]
+    }
+  ],
+
+  /* ----- PRZEPISY (na podstawie MRiRW i NID) ----- */
+  recipes: [
+    { name: "Barszcz grzybowy z kluskami", region: "Mazowsze", ingredients: "grzyby, kluski, kapusta kiszona, olej rzepakowy", desc: "Popularna zupa wigilijna na Mazowszu, przyrządzana na oleju rzepakowym.", source: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { name: "Żur z chlebem", region: "Mazowsze", ingredients: "zakwas żytni, chleb, grzyby", desc: "Tradycyjna zupa wigilijna, podawana z chlebem.", source: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { name: "Kapusta z grochem", region: "Mazowsze", ingredients: "kapusta kiszona, groch, olej", desc: "Jedna z 12 potraw wigilijnych, sycąca i postna.", source: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { name: "Kluski z makiem", region: "Wielkopolska", ingredients: "mąka, mak, miód, rodzynki", desc: "Słodka potrawa wigilijna, znana w Wielkopolsce jako makiełki.", source: "https://www.gov.pl/web/rolnictwo/woj-wielkopolskie1" },
+    { name: "Makiełki", region: "Wielkopolska", ingredients: "bułka pszenna, mleko, mak, miód, rodzynki", desc: "Bułka moczone w mleku z dodatkiem maku, miodu i rodzynek.", source: "https://www.gov.pl/web/rolnictwo/woj-wielkopolskie1" },
+    { name: "Karp na szaro", region: "Wielkopolska", ingredients: "karp, warzywa, przyprawy", desc: "Historyczna potrawa wigilijna z Wielkopolski, opisywana przez Oskara Kolberga.", source: "https://www.gov.pl/web/rolnictwo/woj-wielkopolskie1" },
+    { name: "Siemieniotka (siemieniucha)", region: "Opolskie / Wieruszów", ingredients: "siemię lniane lub konopne, kasza", desc: "Zupa z siemienia lnianego lub konopnego, tradycyjna na Opolszczyźnie i w okolicach Wieruszowa.", source: "https://www.gov.pl/web/rolnictwo/woj-opolskie1" },
+    { name: "Makówki", region: "Opolskie / Śląsk", ingredients: "bułka, mleko, mak, miód, bakalie", desc: "Bułki moczone w słodkim mleku z miodem i tartym makiem.", source: "https://www.gov.pl/web/rolnictwo/woj-opolskie1" },
+    { name: "Kutia", region: "Wschodnie regiony Polski", ingredients: "pszenica, mak, miód, orzechy, rodzynki", desc: "Tradycyjna potrawa wigilijna z obtłuczonej pszenicy, maku i miodu.", source: "https://www.gov.pl/web/rolnictwo/woj-opolskie1" },
+    { name: "Pierogi z kapustą i grzybami", region: "Cała Polska", ingredients: "mąka, kapusta, grzyby, cebula", desc: "Jedna z najpopularniejszych potraw wigilijnych w Polsce.", source: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { name: "Śledź w oleju / śmietanie", region: "Cała Polska", ingredients: "śledź, olej, śmietana, cebula", desc: "Tradycyjna przystawka wigilijna, podawana w różnych wariantach.", source: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { name: "Kompot z suszu", region: "Cała Polska", ingredients: "suszone owoce (śliwki, gruszki, jabłka), przyprawy", desc: "Napój wigilijny z suszonych owoców, często z dodatkiem goździków i cynamonu.", source: "https://www.gov.pl/web/rolnictwo/woj-opolskie1" }
+  ],
+
+  /* ----- TRADYCJE POLSKA ----- */
+  traditionsPoland: [
+    { title: "Wigilia – nazwa i znaczenie", text: "Nazwa „Wigilia” pochodzi od łacińskiego słowa oznaczającego „czuwanie”. To dzień przygotowania do świętowania Bożego Narodzenia.", source: "MKiDN, 2025", url: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { title: "12 potraw", text: "Zgodnie z tradycją przygotowuje się 12 postnych dań, symbolizujących 12 apostołów lub 12 miesięcy w roku.", source: "MKiDN, 2025", url: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { title: "Siano pod obrusem", text: "Pod białym obrusem umieszcza się siano – symbol pokory i narodzin Jezusa w stajence.", source: "MKiDN, 2025", url: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { title: "Dodatkowe nakrycie", text: "Na stole stawia się dodatkowe nakrycie dla niespodziewanego gościa – znak otwartości i pamięci o nieobecnych.", source: "MKiDN, 2025", url: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { title: "Opłatek", text: "Dzielenie się opłatkiem poprzedza wieczerzę. Symbolizuje przebaczenie, jedność i wzajemną życzliwość.", source: "MKiDN, 2025", url: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { title: "Pasterka", text: "Msza święta odprawiana o północy, upamiętniająca narodziny Jezusa. W wielu domach kończy wigilijny wieczór.", source: "MKiDN, 2025", url: "https://www.gov.pl/web/kultura/nowy-wpis-na-krajowej-liscie-niematerialnego-dziedzictwa-kulturowego" },
+    { title: "Kolędnicy", text: "W różnych regionach Polski grupy przebierańców odwiedzają domy, składając życzenia w zamian za dary. Na Kaszubach znana jest „gwiôzdka”, w Borach Tucholskich – „gwiazdory”.", source: "MKiDN, 2025; NID", url: "https://niematerialne.nid.pl/108-tradycje-wigilii-bozego-narodzenia-w-polsce/" }
+  ],
+
+  /* ----- TRADYCJE ŚWIAT / UNESCO ----- */
+  traditionsWorld: [
+    { title: "UNESCO: Wigilia Polski, Litwy i Ukrainy", text: "1 grudnia 2026 r. tradycje Wigilii Bożego Narodzenia w Polsce, Litwie i Ukrainie zostały wpisane na Listę Reprezentatywną Niematerialnego Dziedzictwa Kulturowego Ludzkości UNESCO. Wspólny wpis podkreśla wielowiekowe związki kulturowe tych społeczeństw.", source: "MKiDN, 2026", url: "https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco" },
+    { title: "Litwa – Kūčios", text: "Na Litwie Wigilia nazywa się Kūčios. Na stole pojawia się 12 lub więcej potraw postnych, m.in. kūčiukai (małe ciasteczka z makiem), mleko makowe, kisiel żurawinowy, śledź i potrawy z grzybów.", source: "Lithuania.lt / UNESCO", url: "https://lithuania.lt/en/news/double-unesco-recognition-for-lithuania-christmas-eve-and-vilnius-easter-palm-making-traditions-join-humanitys-living-heritage" },
+    { title: "Ukraina – Diduch i kutia", text: "W Ukrainie zachował się zwyczaj przynoszenia do domu Diducha – małego snopka zboża, który symbolizuje więź z przodkami. Na stole króluje kutia, barszcz i potrawy z karpia.", source: "MKiDN, 2026", url: "https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco" },
+    { title: "Wspólne potrawy trzech krajów", text: "Kutia, kisiel, barszcz oraz potrawy z karpia i śledzia są wspólne dla Polski, Litwy i Ukrainy. Pozostałe dania różnią się w zależności od regionu.", source: "MKiDN, 2026", url: "https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco" }
+  ],
+
+  /* ----- HISTORIA / CIEKAWOSTKI ----- */
+  history: [
+    { text: "Współczesny sposób spędzania Wigilii pojawił się w Polsce w XVII wieku, a w następnym stuleciu bardzo się rozpowszechnił.", source: "MRiRW – publikacja „What is a tree without its roots”", url: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { text: "Choinka w Polsce pojawiła się dopiero w XIX wieku, zastępując „podłaźniki” – zielone gałęzie sosnowe, jodłowe lub świerkowe zawieszane u pułapu nad stołem.", source: "MRiRW, woj. mazowieckie", url: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { text: "Dawniej wierzono, że liczba potraw na stole powinna być nieparzysta (5, 7, 9, 11), a jedynym odstępstwem jest 12 – na pamiątkę 12 apostołów i 12 miesięcy.", source: "MRiRW, woj. mazowieckie", url: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { text: "W Wielkopolsce tradycyjnie podawano 7, 9 lub 12 potraw. Oskar Kolberg wymienia m.in. zupę migdałową, karpia na szaro, szczupaka z szafranem i kluski z makiem.", source: "MRiRW, woj. wielkopolskie", url: "https://www.gov.pl/web/rolnictwo/woj-wielkopolskie1" },
+    { text: "Na Opolszczyźnie wierzono, że rąbanie drewna w Wigilię może powodować ból głowy, a wbijanie gwoździ – bóle zębów. Siekiera pod stołem miała zapobiegać chorobom reumatycznym.", source: "MRiRW, woj. opolskie", url: "https://www.gov.pl/web/rolnictwo/woj-opolskie1" },
+    { text: "Zwyczaj dzielenia się opłatkiem nawiązuje do łamania się chlebem obrzędowym u Żydów i starochrześcijańskiej tradycji chlebów ofiarnych. Słowo „opłatek” pochodzi od łacińskiego „oblatum” – dar ofiarny.", source: "MRiRW, woj. wielkopolskie", url: "https://www.gov.pl/web/rolnictwo/woj-wielkopolskie1" },
+    { text: "W PRL i czasie stanu wojennego Wigilia była dla Polaków szczególnym czasem nadziei i jedności. IPN przypomina, jak obchodzono święta w trudnych okresach historycznych.", source: "IPN – „Arcypolskie święta”", url: "https://ipn.gov.pl/pl/aktualnosci/175947,Arcypolskie-swieta.html" }
+  ],
+
+  /* ----- MATERIAŁY EDUKACYJNE ----- */
+  education: [
+    { title: "Poznajemy zwyczaje wigilijne – karta pracy (PDF)", desc: "Materiał dydaktyczny dla nauczycieli i uczniów: cele lekcji, pytania, ćwiczenia.", url: "http://static.zpe.gov.pl/portal/f/res/RGti3txiIn4JQ/1611765828/E9nLWjYiQgUw38DIXJ4Xp5ZyXfDtPgRY.pdf" },
+    { title: "W dzień Wigilii – ćwiczenia językowe (PDF)", desc: "Karta pracy z lukami do uzupełnienia, dotycząca potraw i zwyczajów wigilijnych.", url: "http://static.zpe.gov.pl/portal/f/res/RGti3txiIn4JQ/1611765828/E9nLWjYiQgUw38DIXJ4Xp5ZyXfDtPgRY.pdf" },
+    { title: "Bożonarodzeniowe i noworoczne tradycje – NID", desc: "Artykuł Narodowego Instytutu Dziedzictwa o tradycjach na Krajowej liście niematerialnego dziedzictwa.", url: "https://nid.pl/2025/12/23/bozonarodzeniowe-i-noworoczne-tradycje/" },
+    { title: "Tradycje Wigilii Bożego Narodzenia w Polsce – NID", desc: "Szczegółowy opis wpisu na Krajową listę, wraz z kontekstem kulturowym.", url: "https://niematerialne.nid.pl/108-tradycje-wigilii-bozego-narodzenia-w-polsce/" },
+    { title: "Wigilia na Liście UNESCO – MKiDN", desc: "Oficjalna informacja Ministerstwa Kultury i Dziedzictwa Narodowego o wpisie na listę UNESCO.", url: "https://www.gov.pl/web/kultura/wigilia-wpisana-na-liste-niematerialnego-dziedzictwa-unesco" },
+    { title: "Regiony kulinarne – Ministerstwo Rolnictwa", desc: "Opisy tradycyjnych potraw wigilijnych z poszczególnych województw (mazowieckie, wielkopolskie, opolskie, lubelskie).", url: "https://www.gov.pl/web/rolnictwo/woj-mazowieckie1" },
+    { title: "„Arcypolskie święta” – IPN", desc: "Publikacja Instytutu Pamięci Narodowej o obchodach świąt Bożego Narodzenia w historii Polski.", url: "https://ipn.gov.pl/pl/aktualnosci/175947,Arcypolskie-swieta.html" },
+    { title: "Tradycje bożonarodzeniowe – Uniwersytet w Białymstoku (PDF)", desc: "Publikacja akademicka omawiająca symbolikę potraw wigilijnych i zwyczaje.", url: "https://i.vistula.edu.pl/media/docs/71JoJTWJAD3XynS6pg5bFv3e.pdf" }
+  ],
+
+  /* ----- FORA ----- */
+  forums: [
+    { title: "Polish Culture Forum", desc: "Międzynarodowe forum o polskiej kulturze, tradycjach i historii. Dział o świętach i zwyczajach.", url: "https://jagahost.proboards.com/" },
+    { title: "Forum Gazeta.pl – wątki wigilijne", desc: "Dyskusje użytkowników o potrawach wigilijnych, przepisach i zwyczajach (np. wątek „Danie wigilijne: fasola z masłem”).", url: "https://forum.gazeta.pl/" },
+    { title: "Forum Świat Kwiatów – przepisy na wigilię", desc: "Wątek z sprawdzonymi przepisami na wigilijny stół, w tym regionalne potrawy.", url: "https://forum.swiatkwiatow.pl/" },
+    { title: "Forum Canpol Babies – świąteczny stół", desc: "Dyskusja o tradycyjnych potrawach wigilijnych i przepisach rodzinnych.", url: "https://forum.canpolbabies.com/" },
+    { title: "Dyskusje24.pl – Wigilia", desc: "Wątki o tradycjach wigilijnych, w tym o obchodach w różnych wyznaniach i regionach.", url: "https://dyskusje24.pl/" }
+  ]
+};
+
+/* ============================================================
+   2. STAN GRY
+   ============================================================ */
+let state = {
+  points: 0,
+  completed: new Set(),
+  stageIndex: 0,
+  currentTask: null,
+  musicOn: false,
+  theme: localStorage.getItem('ww_theme') || 'light'
+};
+
+/* ============================================================
+   3. AUDIO (muzyka + SFX) – Web Audio API
+   ============================================================ */
+const AudioEngine = (() => {
+  let ctx = null;
+  let musicGain = null;
+  let musicTimer = null;
+  let sfxGain = null;
+  let isMusicPlaying = false;
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = ctx.createGain();
+    musicGain.gain.value = 0.12;
+    musicGain.connect(ctx.destination);
+    sfxGain = ctx.createGain();
+    sfxGain.gain.value = 0.25;
+    sfxGain.connect(ctx.destination);
+  }
+
+  /* Melodia: "Lulajże Jezuniu" (domena publiczna) – uproszczona */
+  const melody = [
+    [0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5],
+    [0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [7, 1], [5, 0.5], [4, 0.5], [2, 1],
+    [0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5],
+    [0, 1], [2, 0.5], [4, 0.5], [2, 0.5], [0, 1.5]
+  ];
+  const noteFreq = {0:261.63, 2:293.66, 4:329.63, 5:349.23, 7:392.00};
+
+  function playNote(freq, start, dur) {
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.001, start);
+    g.gain.linearRampToValueAtTime(1, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(g);
+    g.connect(musicGain);
+    osc.start(start);
+    osc.stop(start + dur + 0.05);
+  }
+
+  function scheduleMelody() {
+    if (!ctx || !isMusicPlaying) return;
+    const now = ctx.currentTime + 0.1;
+    let t = now;
+    melody.forEach(([note, dur]) => {
+      if (noteFreq[note]) playNote(noteFreq[note], t, dur);
+      t += dur;
+    });
+    const total = melody.reduce((a, [, d]) => a + d, 0);
+    musicTimer = setTimeout(() => {
+      if (isMusicPlaying) scheduleMelody();
+    }, total * 1000 + 400);
+  }
+
+  function startMusic() {
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    isMusicPlaying = true;
+    scheduleMelody();
+  }
+
+  function stopMusic() {
+    isMusicPlaying = false;
+    if (musicTimer) clearTimeout(musicTimer);
+  }
+
+  function toggleMusic() {
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    if (isMusicPlaying) { stopMusic(); return false; }
+    else { startMusic(); return true; }
+  }
+
+  function sfx(type) {
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.connect(g);
+    g.connect(sfxGain);
+    if (type === 'click') {
+      osc.frequency.value = 600;
+      g.gain.setValueAtTime(0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'success') {
+      osc.frequency.value = 880;
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now); osc.stop(now + 0.3);
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.frequency.value = 1100;
+      g2.gain.setValueAtTime(0.15, now + 0.12);
+      g2.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc2.connect(g2); g2.connect(sfxGain);
+      osc2.start(now + 0.12); osc2.stop(now + 0.35);
+    } else if (type === 'error') {
+      osc.frequency.value = 200;
+      g.gain.setValueAtTime(0.2, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now); osc.stop(now + 0.35);
+    }
+  }
+
+  return { init, toggleMusic, stopMusic, sfx, isMusicPlaying: () => isMusicPlaying };
+})();
+
+/* ============================================================
+   4. NARZĘDZIA DOM
+   ============================================================ */
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+function showScreen(name) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + name);
+  if (el) el.classList.add('active');
+  if (name === 'game') renderGame();
+}
+
+function openModal(html) {
+  $('#modalContent').innerHTML = html;
+  $('#modalBackdrop').classList.add('show');
+}
+
+function closeModal() {
+  $('#modalBackdrop').classList.remove('show');
+}
+
+/* ============================================================
+   5. GRA – LOGIKA
+   ============================================================ */
+function renderGame() {
+  const stage = DATA.stages[state.stageIndex];
+  if (!stage) return;
+  $('#stageTitle').textContent = stage.title;
+  $('#stageDesc').textContent = stage.desc;
+  $('#pointsDisplay').textContent = state.points;
+
+  const totalTasks = DATA.stages.reduce((a, s) => a + s.tasks.length, 0);
+  const done = state.completed.size;
+  $('#progressBar').style.width = (done / totalTasks * 100) + '%';
+
+  const list = $('#taskList');
+  list.innerHTML = '';
+  stage.tasks.forEach(task => {
+    const isDone = state.completed.has(task.id);
+    const div = document.createElement('div');
+    div.className = 'task' + (isDone ? ' done' : '');
+    div.innerHTML = `
+      <div class="check">${isDone ? '✔' : ''}</div>
+      <div class="task-text">
+        <strong>${task.label}</strong>
+        <small>${task.desc}</small>
+      </div>
+    `;
+    div.addEventListener('click', () => handleTask(task));
+    list.appendChild(div);
+  });
+
+  if (done === totalTasks) {
+    showCompletion();
+  }
+}
+
+function handleTask(task) {
+  if (state.completed.has(task.id)) return;
+  AudioEngine.sfx('click');
+
+  /* Część zadań to mini-quiz; dla uproszczenia – wszystkie zadania można odhaczyć, 
+     ale co trzecie zadanie jest quizem. */
+  const quizTasks = ['tree', 'siano', 'pierogi', 'oplatek'];
+  if (quizTasks.includes(task.id) && !state.completed.has(task.id)) {
+    showQuiz(task);
+  } else {
+    completeTask(task);
+  }
+}
+
+function completeTask(task) {
+  state.completed.add(task.id);
+  state.points += 10;
+  $('#pointsDisplay').textContent = state.points;
+  AudioEngine.sfx('success');
+
+  /* Pokaż ciekawostkę */
+  const factCard = $('#factCard');
+  factCard.style.display = 'block';
+  $('#factText').textContent = task.fact;
+  $('#factSource').textContent = 'Źródło: ' + task.source;
+
+  /* Przejdź do następnego etapu, jeśli wszystkie zadania w etapie są zrobione */
+  const stage = DATA.stages[state.stageIndex];
+  const allDone = stage.tasks.every(t => state.completed.has(t.id));
+  if (allDone && state.stageIndex < DATA.stages.length - 1) {
+    state.stageIndex++;
+  }
+  renderGame();
+}
+
+function showQuiz(task) {
+  const quizzes = {
+    tree: {
+      q: "Kiedy choinka pojawiła się w Polsce?",
+      options: ["W XVII wieku", "W XIX wieku", "W XX wieku"],
+      correct: 1,
+      fact: task.fact,
+      source: task.source
+    },
+    siano: {
+      q: "Co symbolizuje siano pod wigilijnym obrusem?",
+      options: ["Obfitość plonów", "Pokorę i narodziny Jezusa w stajence", "Szczęście w nowym roku"],
+      correct: 1,
+      fact: task.fact,
+      source: task.source
+    },
+    pierogi: {
+      q: "Ile potraw tradycyjnie przygotowuje się na Wigilię?",
+      options: ["7", "9", "12"],
+      correct: 2,
+      fact: "Zgodnie z tradycją przygotowuje się 12 postnych dań, symbolizujących 12 apostołów lub 12 miesięcy.",
+      source: "MKiDN, 2025"
+    },
+    oplatek: {
+      q: "Co symbolizuje dzielenie się opłatkiem?",
+      options: ["Przebaczenie, jedność i wzajemną życzliwość", "Zakończenie postu", "Powitanie wiosny"],
+      correct: 0,
+      fact: task.fact,
+      source: task.source
+    }
+  };
+  const quiz = quizzes[task.id];
+  if (!quiz) { completeTask(task); return; }
+
+  let answered = false;
+  const html = `
+    <h3>🧠 Mini-quiz</h3>
+    <p>${quiz.q}</p>
+    <div id="quizOptions">
+      ${quiz.options.map((opt, i) => `<button class="quiz-option" data-i="${i}">${opt}</button>`).join('')}
+    </div>
+    <div id="quizFeedback" style="margin-top:10px;font-size:.9rem"></div>
+  `;
+  openModal(html);
+
+  $('#quizOptions').addEventListener('click', (e) => {
+    const btn = e.target.closest('.quiz-option');
+    if (!btn || answered) return;
+    answered = true;
+    const idx = parseInt(btn.dataset.i);
+    $$('#quizOptions .quiz-option').forEach(b => b.disabled = true);
+    if (idx === quiz.correct) {
+      btn.classList.add('correct');
+      AudioEngine.sfx('success');
+      $('#quizFeedback').innerHTML = `<span style="color:var(--accent2)">✔ Dobrze!</span><div class="fact">${quiz.fact}<cite>Źródło: ${quiz.source}</cite></div>`;
+    } else {
+      btn.classList.add('wrong');
+      AudioEngine.sfx('error');
+      $$('#quizOptions .quiz-option')[quiz.correct].classList.add('correct');
+      $('#quizFeedback').innerHTML = `<span style="color:var(--accent)">✘ Niestety, poprawna odpowiedź jest zaznaczona na zielono.</span><div class="fact">${quiz.fact}<cite>Źródło: ${quiz.source}</cite></div>`;
+    }
+    setTimeout(() => {
+      closeModal();
+      completeTask(task);
+    }, 2200);
+  });
+}
+
+function showCompletion() {
+  const html = `
+    <h3>🎉 Gratulacje!</h3>
+    <p>Ukończyłeś wszystkie etapy przygotowań do Wigilii. Zdobyłeś <strong>${state.points} punktów</strong>.</p>
+    <p class="muted">Teraz możesz zajrzeć do Biblioteki, aby zgłębić przepisy, tradycje i historię.</p>
+    <button class="btn" onclick="closeModal(); showScreen('library');">Przejdź do Biblioteki</button>
+  `;
+  openModal(html);
+}
+
+/* ============================================================
+   6. BIBLIOTEKA – RENDEROWANIE
+   ============================================================ */
+function renderRecipes(filter = '') {
+  const grid = $('#recipeGrid');
+  const q = filter.toLowerCase().trim();
+  const filtered = DATA.recipes.filter(r =>
+    !q || r.name.toLowerCase().includes(q) || r.ingredients.toLowerCase().includes(q) || r.region.toLowerCase().includes(q)
+  );
+  grid.innerHTML = filtered.map(r => `
+    <div class="recipe-card">
+      <div class="region">${r.region}</div>
+      <h4>${r.name}</h4>
+      <p><strong>Składniki:</strong> ${r.ingredients}</p>
+      <p>${r.desc}</p>
+      ${r.source ? `<a href="${r.source}" target="_blank" rel="noopener">Źródło →</a>` : ''}
+    </div>
+  `).join('') || '<p class="muted">Brak wyników. Spróbuj innego słowa.</p>';
+}
+
+function renderTraditions() {
+  const polandEl = $('#traditionsPoland');
+  polandEl.innerHTML = DATA.traditionsPoland.map(t => `
+    <div class="card" style="margin-bottom:10px">
+      <h3>${t.title}</h3>
+      <p>${t.text}</p>
+      <p class="muted" style="font-size:.78rem">Źródło: ${t.source} ${t.url ? `– <a href="${t.url}" target="_blank" rel="noopener">link</a>` : ''}</p>
+    </div>
+  `).join('');
+
+  const worldEl = $('#traditionsWorld');
+  worldEl.innerHTML = DATA.traditionsWorld.map(t => `
+    <div class="card" style="margin-bottom:10px">
+      <h3>${t.title}</h3>
+      <p>${t.text}</p>
+      <p class="muted" style="font-size:.78rem">Źródło: ${t.source} ${t.url ? `– <a href="${t.url}" target="_blank" rel="noopener">link</a>` : ''}</p>
+    </div>
+  `).join('');
+}
+
+function renderHistory() {
+  $('#historyList').innerHTML = DATA.history.map(h => `
+    <div class="card" style="margin-bottom:10px">
+      <p>${h.text}</p>
+      <p class="muted" style="font-size:.78rem">Źródło: ${h.source} ${h.url ? `– <a href="${h.url}" target="_blank" rel="noopener">link</a>` : ''}</p>
+    </div>
+  `).join('');
+}
+
+function renderLinks(containerId, items) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map(i => `
+    <div class="link-item">
+      <strong>${i.title}</strong>
+      <span>${i.desc}</span>
+      <a href="${i.url}" target="_blank" rel="noopener">Otwórz →</a>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   7. INICJALIZACJA I ZDARZENIA
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  /* Motyw */
+  if (state.theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    $('#themeToggle').textContent = '☀️ Jasny';
+    $('#themeToggle').classList.add('active');
+  }
+
+  /* Menu */
+  $$('[data-screen]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AudioEngine.sfx('click');
+      const screen = btn.dataset.screen;
+      if (btn.dataset.tab) {
+        showScreen(screen);
+        const tab = btn.dataset.tab;
+        $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+        $$('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + tab));
+      } else {
+        showScreen(screen);
+      }
+    });
+  });
+
+  /* Zakładki biblioteki */
+  $$('#libraryTabs .tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      AudioEngine.sfx('click');
+      $$('#libraryTabs .tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      $$('.tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  /* Wyszukiwarka przepisów */
+  $('#recipeSearch').addEventListener('input', (e) => renderRecipes(e.target.value));
+
+  /* Tryb ciemny */
+  $('#themeToggle').addEventListener('click', () => {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      html.removeAttribute('data-theme');
+      localStorage.setItem('ww_theme', 'light');
+      $('#themeToggle').textContent = '🌙 Ciemny';
+      $('#themeToggle').classList.remove('active');
+    } else {
+      html.setAttribute('data-theme', 'dark');
+      localStorage.setItem('ww_theme', 'dark');
+      $('#themeToggle').textContent = '☀️ Jasny';
+      $('#themeToggle').classList.add('active');
+    }
+    AudioEngine.sfx('click');
+  });
+
+  /* Muzyka */
+  $('#musicToggle').addEventListener('click', () => {
+    const playing = AudioEngine.toggleMusic();
+    $('#musicToggle').textContent = playing ? '🔊 Muzyka' : '🔇 Muzyka';
+    $('#musicToggle').classList.toggle('active', playing);
+  });
+
+  /* Zamknięcie modala */
+  $('#modalBackdrop').addEventListener('click', (e) => {
+    if (e.target === $('#modalBackdrop')) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  /* Render biblioteki */
+  renderRecipes();
+  renderTraditions();
+  renderHistory();
+  renderLinks('educationList', DATA.education);
+  renderLinks('forumList', DATA.forums);
+});
+</script>
+</body>
+</html>
